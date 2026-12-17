@@ -233,7 +233,10 @@ class _GamePageState extends State<GamePage> with TickerProviderStateMixin {
               Positioned(
                 top: 4,
                 left: 4,
-                child: IconButton(tooltip: 'Leaderboard', onPressed: () => showLeaderboard(context, widget.session), icon: Icon(LucideIcons.trophy, color: ink())),
+                child: IconButton(tooltip: 'Leaderboard', onPressed: () async {
+                  await showLeaderboard(context, widget.session);
+                  if (mounted) setState(() => _toBeat = widget.session.store.gameBest); // the best may have been reset
+                }, icon: Icon(LucideIcons.trophy, color: ink())),
               ),
             Positioned(
               left: 16,

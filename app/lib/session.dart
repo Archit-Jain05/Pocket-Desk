@@ -99,6 +99,14 @@ class Store {
         'place': place?.toJson(),
       };
 
+  /// Forgets this phone's best Cat Hop score, here and in the account's synced settings (saving
+  /// makes this the newer copy, so the old best isn't merged back in).
+  void resetBest() {
+    gameBest = 0;
+    scoreSent = 0;
+    save();
+  }
+
   /// Takes the settings the server held, which were last changed at [updated].
   void applySyncDoc(Map<String, Object?> j, int updated) {
     showAppLabels.value = j['showAppLabels'] as bool? ?? showAppLabels.value;

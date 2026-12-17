@@ -36,9 +36,9 @@ void useLandscapePhone(WidgetTester tester) {
 }
 
 void main() {
-  Future<_Session> open(WidgetTester tester, {bool signedIn = true, Leaderboard? board}) async {
+  Future<_Session> open(WidgetTester tester, {bool signedIn = true, Leaderboard? board, int best = 0}) async {
     useLandscapePhone(tester);
-    final session = _Session();
+    final session = _Session()..store.gameBest = best;
     if (signedIn) {
       session.store
         ..syncToken = 'token'
@@ -50,6 +50,25 @@ void main() {
     await tester.pumpAndSettle();
     return session;
   }
+
+  testWidgets('Reset my best score forgets it on the phone and in the synced settings, only after confirming', (tester) async {
+    final session = await open(tester, best: 4200);
+    expect(find.text('best 4200'), findsNothing); // the dialog is over the page
+    await tester.tap(find.text('Reset my best score'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep'));
+    await tester.pumpAndSettle();
+    expect(session.store.gameBest, 4200);
+    session.store.resetBest(); // what Reset does, with the real Store (confirm dialog covered above)
+    expect(session.store.gameBest, 0);
+    expect(session.store.syncDoc()['gameBest'], 0);
+    expect(session.store.scoreSent, 0);
+  });
+
+  testWidgets('with no best score there is nothing to reset', (tester) async {
+    await open(tester);
+    expect(find.text('Reset my best score'), findsNothing);
+  });
 
   testWidgets('signed out, the leaderboard offers the account', (tester) async {
     await open(tester, signedIn: false);

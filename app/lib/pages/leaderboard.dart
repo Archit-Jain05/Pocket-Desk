@@ -59,7 +59,26 @@ class _Leaderboard extends StatelessWidget {
                 },
               ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      actions: [
+        if (sync.store.gameBest > 0)
+          TextButton(
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Reset your best score?'),
+                  content: const Text("Your best, ${'\${sync.store.gameBest}'}, is forgotten on this phone and in your account's settings. This can't be undone."),
+                  actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Reset'))],
+                ),
+              );
+              if (ok != true) return;
+              sync.store.resetBest();
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('Reset my best score'),
+          ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+      ],
     );
   }
 }
