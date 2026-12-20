@@ -205,4 +205,18 @@ void main() {
       );
     },
   );
+
+  test('the server address and key follow the account, but the key never goes in the settings file', () async {
+    final a = FakeSession().store..serverAddress = 'home.example';
+    await a.useKeys(FakeKeys('secret-key'));
+    final keys = FakeKeys();
+    final b = FakeSession().store;
+    await b.useKeys(keys);
+    expect(b.syncDoc().containsKey('serverKey'), isFalse);
+    b.applySyncDoc(a.syncDoc(), 5);
+    await b.save();
+    expect((b.serverAddress, keys.key), ('home.example', 'secret-key'));
+    expect(b.file.readAsStringSync(), isNot(contains('secret-key')));
+  });
 }
+

@@ -19,6 +19,7 @@ import 'look/look.dart';
 import 'pages/clock_page.dart';
 import 'pages/deck_view.dart';
 import 'pages/game_page.dart';
+import 'server/server_client.dart';
 import 'session.dart';
 import 'update_ui.dart';
 
@@ -29,6 +30,11 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final docs = await getApplicationDocumentsDirectory();
   final store = await Store.load(File('${docs.path}/pocketdesk.json'));
+  try {
+    await store.useKeys(const SecureKeyStore());
+  } catch (_) {
+    // unreadable secure storage: the Server page asks for the key again
+  }
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
   final big = view.physicalSize.shortestSide / view.devicePixelRatio >= 600;
   store.device = Platform.isIOS ? (big ? 'iPad' : 'iPhone') : (big ? 'Tablet' : 'Phone');

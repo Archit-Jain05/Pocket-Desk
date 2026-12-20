@@ -10,6 +10,7 @@ import 'layout.dart';
 import 'link/link.dart';
 import 'lyrics.dart';
 import 'protocol/msg.dart';
+import 'server/server_client.dart';
 import 'sync.dart';
 import 'weather.dart';
 import 'widget_state.dart';
@@ -31,6 +32,22 @@ class Store {
 
   /// The home server's dashboard address (its widget key is in secure storage, not here).
   String? serverAddress;
+
+  /// The widget key, held in memory so it can follow the account; [keys] is where it is kept.
+  String? serverKey;
+  KeyStore? keys;
+
+  Future<void> useKeys(KeyStore store) async {
+    keys = store;
+    serverKey = await store.read();
+    _lastDoc = jsonEncode(syncDoc()); // reading it back isn't a change
+  }
+
+  /// Saves and counts it as a change even if nothing differs, so this copy goes to the account.
+  Future<void> saveAsNewer() {
+    _lastDoc = '';
+    return save();
+  }
 
   /// The Bluetooth device to fall back to when there's no cable, and its name.
   String? btAddress, btName;
@@ -83,8 +100,8 @@ class Store {
   final applied = ValueNotifier(0);
   var _lastDoc = '';
 
-  /// The settings that follow an account from phone to phone. Never the pairing, the
-  /// laptop's addresses, or any key.
+  /// The settings that follow an account from phone to phone. Never the pairing or the
+  /// laptop's addresses. The home server's address and widget key do go (over https).
   Map<String, Object?> syncDoc() => {
         'showAppLabels': showAppLabels.value,
         'stayBright': stayBright.value,
@@ -97,6 +114,9 @@ class Store {
         'clockLooks': clockLooks,
         'layout': layout?.toJson(),
         'place': place?.toJson(),
+        // left out when unknown, so a device without them doesn't clear another's
+        'serverAddress': ?serverAddress,
+        'serverKey': ?serverKey,
       };
 
   /// Forgets this phone's best Cat Hop score, here and in the account's synced settings (saving
@@ -121,6 +141,11 @@ class Store {
       clockLooks = {for (final MapEntry(:key, :value) in looks.entries) if (value is Map<String, Object?>) key: value};
     }
     place = Place.fromJson(j['place']);
+    serverAddress = j['serverAddress'] as String? ?? serverAddress;
+    if (j['serverKey'] case final String key when key != serverKey) {
+      serverKey = key;
+      keys?.write(key).ignore();
+    }
     try {
       if (j['layout'] case final Map<String, Object?> l) {
         final next = Layout.fromJson(l);

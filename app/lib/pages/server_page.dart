@@ -128,11 +128,12 @@ class _ServerPageState extends State<ServerPage> {
     store.serverAddress = address.text.trim().isEmpty
         ? null
         : address.text.trim();
-    unawaited(store.save());
     if (key.text.trim().isNotEmpty) {
       _key = key.text.trim();
       await widget.keys.write(_key!);
     }
+    store.serverKey = _key;
+    unawaited(store.saveAsNewer()); // Save sends it to the account, changed or not
     setState(() => _result = null);
     await _refresh();
   }
