@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'look/look.dart';
 import 'link/bt_link.dart';
+import 'pages/game_page.dart';
 import 'session.dart';
 
 /// Everything before the deck: looking for the laptop, pairing, reconnecting.
@@ -60,6 +61,7 @@ class ConnectScreen extends StatelessWidget {
                       FilledButton.icon(onPressed: session.reconnectNow, icon: const Icon(LucideIcons.refreshCw), label: const Text('Refresh connection')),
                       const SizedBox(height: 8),
                       _BluetoothChoice(session: session),
+                      TextButton.icon(onPressed: () => playCatHop(context, session), icon: const Icon(LucideIcons.cat), label: const Text('Play Cat Hop')),
                     ]),
                 },
               ),

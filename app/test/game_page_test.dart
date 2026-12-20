@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pocketdesk/connect_screen.dart';
 import 'package:pocketdesk/pages/game_page.dart';
+import 'package:pocketdesk/session.dart';
 
 import 'fake_session.dart';
 
@@ -165,6 +167,19 @@ void main() {
     await tester.tap(find.text('Restart'));
     await tester.pump();
     expect(find.text('Restart'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with no laptop, the connect screen offers Cat Hop, and it can be closed again', (tester) async {
+    useLandscapePhone(tester);
+    final session = FakeSession()..state.value = LinkState.searching;
+    await tester.pumpWidget(host(ConnectScreen(session: session)));
+    await tester.tap(find.text('Play Cat Hop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cat Hop: tap to jump'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play Cat Hop'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

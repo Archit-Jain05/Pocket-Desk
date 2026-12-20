@@ -18,6 +18,7 @@ import 'look/burn_in.dart';
 import 'look/look.dart';
 import 'pages/clock_page.dart';
 import 'pages/deck_view.dart';
+import 'pages/game_page.dart';
 import 'session.dart';
 import 'update_ui.dart';
 
@@ -133,7 +134,7 @@ class PocketDeskState extends State<PocketDesk> {
                         child: DeckView(key: deck, session: session, layout: session.store.layout ?? Layout.initial()),
                       ),
                     ),
-                    if (state == LinkState.reconnecting) _Reconnecting(onRefresh: session.reconnectNow),
+                    if (state == LinkState.reconnecting) _Reconnecting(onRefresh: session.reconnectNow, onPlay: () => playCatHop(context, session)),
                   ]),
                 _ => ConnectScreen(session: session),
               },
@@ -145,8 +146,8 @@ class PocketDeskState extends State<PocketDesk> {
 
 /// Over the deck while the link is down: the pages stay, dimmed.
 class _Reconnecting extends StatelessWidget {
-  const _Reconnecting({required this.onRefresh});
-  final VoidCallback onRefresh;
+  const _Reconnecting({required this.onRefresh, required this.onPlay});
+  final VoidCallback onRefresh, onPlay;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -164,6 +165,7 @@ class _Reconnecting extends StatelessWidget {
                   children: [
                     Text('Reconnecting…', style: Theme.of(context).textTheme.titleMedium),
                     TextButton.icon(onPressed: onRefresh, icon: const Icon(LucideIcons.refreshCw, size: 16), label: const Text('Refresh')),
+                    TextButton.icon(onPressed: onPlay, icon: const Icon(LucideIcons.cat, size: 16), label: const Text('Play Cat Hop')),
                   ],
                 ),
               ),

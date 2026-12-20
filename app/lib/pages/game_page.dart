@@ -116,9 +116,19 @@ class CatHop {
 }
 
 /// A little runner for the wait: tap to jump.
+/// Cat Hop on its own, for when the laptop isn't there (like the offline dino).
+Future<void> playCatHop(BuildContext context, Session session) => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (context) => Scaffold(
+        body: DotGround(child: SafeArea(child: GamePage(session: session, onClose: () => Navigator.of(context).pop()))),
+      ),
+    ));
+
 class GamePage extends StatefulWidget {
-  const GamePage({super.key, required this.session});
+  const GamePage({super.key, required this.session, this.onClose});
   final Session session;
+
+  /// Set when the game is on its own screen: shows a close button between runs.
+  final VoidCallback? onClose;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -233,10 +243,13 @@ class _GamePageState extends State<GamePage> with TickerProviderStateMixin {
               Positioned(
                 top: 4,
                 left: 4,
-                child: IconButton(tooltip: 'Leaderboard', onPressed: () async {
-                  await showLeaderboard(context, widget.session);
-                  if (mounted) setState(() => _toBeat = widget.session.store.gameBest); // the best may have been reset
-                }, icon: Icon(LucideIcons.trophy, color: ink())),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (widget.onClose != null) IconButton(tooltip: 'Close', onPressed: widget.onClose, icon: Icon(LucideIcons.x, color: ink())),
+                  IconButton(tooltip: 'Leaderboard', onPressed: () async {
+                    await showLeaderboard(context, widget.session);
+                    if (mounted) setState(() => _toBeat = widget.session.store.gameBest); // the best may have been reset
+                  }, icon: Icon(LucideIcons.trophy, color: ink())),
+                ]),
               ),
             Positioned(
               left: 16,
