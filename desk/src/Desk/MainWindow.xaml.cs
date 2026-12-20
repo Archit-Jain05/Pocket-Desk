@@ -43,6 +43,8 @@ public sealed partial class MainWindow : Window
             AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
         }
         AppWindow.Show();
+        // Again now there is a taskbar button: set only before, it can show the generic program icon.
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "desk.ico"));
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         Activate();
         Refresh();
