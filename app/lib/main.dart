@@ -79,6 +79,9 @@ class PocketDeskState extends State<PocketDesk> {
 
   Timer? _updateCheck;
 
+  /// Pulls what another device changed: on opening the app and on coming back to it.
+  late final _resume = AppLifecycleListener(onResume: () => session.sync.syncNow());
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +89,8 @@ class PocketDeskState extends State<PocketDesk> {
       reason.addListener(_onKeepBright);
     }
     _onKeepBright();
+    _resume;
+    session.sync.syncNow(); // does nothing signed out
     session.store.applied.addListener(_settingsArrived);
     // a few seconds after start, look for a newer release (silent unless there is one)
     _updateCheck = Timer(const Duration(seconds: 5), () {
@@ -104,6 +109,7 @@ class PocketDeskState extends State<PocketDesk> {
     }
     session.store.applied.removeListener(_settingsArrived);
     _updateCheck?.cancel();
+    _resume.dispose();
     keepBright.dispose();
     super.dispose();
   }
