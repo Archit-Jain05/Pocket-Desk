@@ -71,6 +71,8 @@ class PocketDeskState extends State<PocketDesk> {
 
   List<Listenable> get _brightReasons => [session.game, session.store.stayBright, session.lyricsOnScreen, session.media, session.typingOnPhone];
 
+  Timer? _updateCheck;
+
   @override
   void initState() {
     super.initState();
@@ -80,7 +82,7 @@ class PocketDeskState extends State<PocketDesk> {
     _onKeepBright();
     session.store.applied.addListener(_settingsArrived);
     // a few seconds after start, look for a newer release (silent unless there is one)
-    Future<void>.delayed(const Duration(seconds: 5), () {
+    _updateCheck = Timer(const Duration(seconds: 5), () {
       final context = navigator.currentContext;
       if (mounted && context != null) checkForUpdates(context, store: session.store, quiet: true);
     });
@@ -95,6 +97,7 @@ class PocketDeskState extends State<PocketDesk> {
       reason.removeListener(_onKeepBright);
     }
     session.store.applied.removeListener(_settingsArrived);
+    _updateCheck?.cancel();
     keepBright.dispose();
     super.dispose();
   }

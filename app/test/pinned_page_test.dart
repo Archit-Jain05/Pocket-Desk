@@ -59,6 +59,7 @@ void main() {
   String? idAt(int i) => switch (changed.last.tiles[i]) { AppTile(:final appId) => appId, _ => null };
 
   testWidgets('empty spots up to ten show as placeholders', (tester) async {
+    useLandscapePhone(tester);
     session.apps.value = [steam, chrome];
     page.tiles = [const AppTile('a1', 'Steam'), const AppTile('a2', 'Google Chrome')];
     await tester.pumpWidget(pinned());

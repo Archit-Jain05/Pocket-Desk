@@ -11,6 +11,7 @@ import 'fake_session.dart';
 
 void main() {
   testWidgets('shows the first page of the layout, titled', (tester) async {
+    useLandscapePhone(tester);
     final session = FakeSession();
     await tester.pumpWidget(
       host(DeckView(session: session, layout: Layout.initial())),

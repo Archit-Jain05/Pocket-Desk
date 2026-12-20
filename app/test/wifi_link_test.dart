@@ -12,7 +12,7 @@ import 'package:pocketdesk/session.dart';
 import 'bt_link_test.dart' show FakeLink;
 
 /// A test-only certificate (never used outside these tests), as DER in base64.
-String der(String pem) => pem.split('\n').where((l) => !l.startsWith('-----')).join();
+String der(String pem) => const LineSplitter().convert(pem).where((l) => !l.startsWith('-----')).join();
 
 void main() {
   group('the Mac over Wi-Fi', () {

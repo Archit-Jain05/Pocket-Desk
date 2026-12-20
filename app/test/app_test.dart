@@ -20,12 +20,14 @@ void main() {
   });
 
   testWidgets('connected shows the deck', (tester) async {
+    useLandscapePhone(tester);
     final session = FakeSession()..state.value = LinkState.connected;
     await tester.pumpWidget(PocketDesk(session: session));
     expect(find.byTooltip('Pin an app here'), findsNWidgets(10));
   });
 
   testWidgets('reconnecting keeps the deck on screen with a banner', (tester) async {
+    useLandscapePhone(tester);
     final session = FakeSession()..state.value = LinkState.connected;
     await tester.pumpWidget(PocketDesk(session: session));
     session.state.value = LinkState.reconnecting;
