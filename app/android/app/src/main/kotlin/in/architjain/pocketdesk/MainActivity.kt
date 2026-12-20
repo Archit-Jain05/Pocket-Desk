@@ -36,6 +36,12 @@ class MainActivity : FlutterActivity() {
             getSystemService(Vibrator::class.java)
         } ?: return
         if (!vibrator.hasVibrator()) return
+        // Before Android 8 there is no VibrationEffect at all (touching it crashes the app).
+        if (Build.VERSION.SDK_INT < 26) {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(20)
+            return
+        }
         // The click primitive is the shortest, sharpest one (20 ms): it's felt with the touch.
         vibrator.vibrate(
             when {

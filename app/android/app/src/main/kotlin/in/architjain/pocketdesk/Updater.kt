@@ -42,7 +42,8 @@ class Updater(messenger: BinaryMessenger, private val context: Context) {
     /// (the settings page for that is opened; they come back and tap Update again).
     private fun install(path: String): String {
         if (!declaresInstall()) return "unsupported"
-        if (!context.packageManager.canRequestPackageInstalls()) {
+        // Before Android 8 "unknown sources" is one phone-wide setting, and the installer itself asks.
+        if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
