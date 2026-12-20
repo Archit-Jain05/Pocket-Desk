@@ -30,8 +30,8 @@ class _WorkflowsPageState extends State<WorkflowsPage> {
 
   /// The page's ten spots: its tiles, then empties.
   List<Tile> _spots(DeckPage page) => [
-        ...page.tiles.take(DeckGrid.slots),
-        for (var i = page.tiles.length; i < DeckGrid.slots; i++) const EmptyTile(),
+        ...page.tiles.take(DeckGrid.slotsFor(context)),
+        for (var i = page.tiles.length; i < DeckGrid.slotsFor(context); i++) const EmptyTile(),
       ];
 
   Future<void> _edit(int spot, [WorkflowTile? old]) async {

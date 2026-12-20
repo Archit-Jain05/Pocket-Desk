@@ -78,7 +78,7 @@ class _CustomPageState extends State<CustomPage> {
     return DeckGrid(children: [
       ...buttons,
       // Only while there's a free cell (the volume slider takes two).
-      if (DeckGrid.cellsFor(buttons) < DeckGrid.slots)
+      if (DeckGrid.cellsFor(buttons) < DeckGrid.slotsFor(context))
         DeckTile(icon: const Icon(LucideIcons.plus, size: 32, color: C.muted), label: 'Add a button', onTap: add),
     ]);
   }

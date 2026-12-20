@@ -80,14 +80,15 @@ class _WindowsPageState extends State<WindowsPage> {
         valueListenable: session.windows,
         builder: (context, list, _) {
           if (list.isEmpty) return const EmptyNote('No open windows');
-          final grid = list.length <= DeckGrid.slots
+          final n = DeckGrid.slotsFor(context);
+          final grid = list.length <= n
               ? DeckGrid(children: [for (final w in list) _tile(w)])
               : DeckGrid(children: [
-                  for (final w in list.take(DeckGrid.slots - 1)) _tile(w),
+                  for (final w in list.take(n - 1)) _tile(w),
                   DeckTile(
                     icon: const Icon(LucideIcons.ellipsis, size: 32, color: C.muted),
-                    label: '${list.length - DeckGrid.slots + 1} more',
-                    onTap: () => _showRest(context, list.skip(DeckGrid.slots - 1).toList()),
+                    label: '${list.length - n + 1} more',
+                    onTap: () => _showRest(context, list.skip(n - 1).toList()),
                   ),
                 ]);
           return Stack(children: [

@@ -30,7 +30,7 @@ class PinnedPage extends StatefulWidget {
 class _PinnedPageState extends State<PinnedPage> {
   static final _notEditing = ValueNotifier(false);
   static const _subs = 2; // pages of shortcuts
-  static int get _total => DeckGrid.slots * _subs;
+  int get _total => DeckGrid.slotsFor(context) * _subs;
   final _sub = PageController();
 
   @override
@@ -164,7 +164,7 @@ class _PinnedPageState extends State<PinnedPage> {
           PageView(
             scrollDirection: Axis.vertical,
             controller: _sub,
-            children: [for (var p = 0; p < _subs; p++) DeckGrid(key: ValueKey('shortcuts-$p'), children: cells.sublist(p * DeckGrid.slots, (p + 1) * DeckGrid.slots))],
+            children: [for (var p = 0; p < _subs; p++) DeckGrid(key: ValueKey('shortcuts-$p'), children: cells.sublist(p * DeckGrid.slotsFor(context), (p + 1) * DeckGrid.slotsFor(context)))],
           ),
           Positioned(
             right: 4,

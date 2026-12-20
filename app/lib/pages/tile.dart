@@ -9,13 +9,24 @@ bool isTablet(BuildContext context) => MediaQuery.sizeOf(context).shortestSide >
 
 /// The deck's grid: exactly 5 × 2 equal tiles filling the page, never
 /// scrolling. Pages put at most [slots] cells in it; a [Wide] child takes two
-/// cells side by side. Anything past ten cells isn't shown.
+/// cells side by side. Anything past [slotsFor] cells isn't shown. A tablet has
+/// room for fifteen (5 × 3, or 3 × 5 upright): the tiles keep their shape and
+/// pages show five more of what the next page would have.
 class DeckGrid extends StatelessWidget {
   const DeckGrid({super.key, required this.children});
   final List<Widget> children;
 
   static const columns = 5, rows = 2, slots = columns * rows;
   static const gap = 12.0; // your choice: between 8 and 16
+
+  /// Cells on a page of this screen: ten on a phone, fifteen on a tablet.
+  static int slotsFor(BuildContext context) => isTablet(context) ? 15 : slots;
+
+  /// (columns, rows) for [n] cells: upright tablets turn the grid on its side.
+  static (int, int) shape(BuildContext context) {
+    if (!isTablet(context)) return (columns, rows);
+    return MediaQuery.orientationOf(context) == Orientation.portrait ? (3, 5) : (5, 3);
+  }
 
   /// Cells a list of children needs (a Wide child is two).
   static int cellsFor(Iterable<Widget> children) => children.fold(0, (n, c) => n + (c is Wide ? 2 : 1));
@@ -25,15 +36,16 @@ class DeckGrid extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
     child: LayoutBuilder(
       builder: (context, box) {
-        final cellW = (box.maxWidth - gap * (columns - 1)) / columns;
-        final cellH = (box.maxHeight - gap * (rows - 1)) / rows;
+        final (cols, rws) = shape(context);
+        final cellW = (box.maxWidth - gap * (cols - 1)) / cols;
+        final cellH = (box.maxHeight - gap * (rws - 1)) / rws;
         // Place each child in reading order; a Wide child that won't fit at a row's end starts the next row.
         final placed = <Widget>[];
         var col = 0, row = 0;
         for (final (i, child) in children.indexed) {
           final span = child is Wide ? 2 : 1;
-          if (col + span > columns) (col, row) = (0, row + 1);
-          if (row >= rows) break;
+          if (col + span > cols) (col, row) = (0, row + 1);
+          if (row >= rws) break;
           placed.add(Positioned(key: ValueKey('tile-$i'), left: col * (cellW + gap), top: row * (cellH + gap), width: span * cellW + (span - 1) * gap, height: cellH, child: child));
           col += span;
         }
@@ -115,18 +127,25 @@ class DeckTile extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.all(8),
                         child: showLabel
-                            ? Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SizedBox.square(dimension: 48, child: Center(child: icon)),
-                                    const SizedBox(height: 8),
-                                    // A short tile, or large system text, cuts the name rather than overflowing.
-                                    Flexible(
-                                      child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                            ? LayoutBuilder(
+                                builder: (context, box) {
+                                  // A big (tablet) tile grows its icon and name with it; a phone's stays as it was.
+                                  final s = (box.biggest.shortestSide / 150).clamp(1.0, 1.8);
+                                  final style = Theme.of(context).textTheme.bodyMedium!;
+                                  return Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox.square(dimension: 48 * s, child: FittedBox(child: SizedBox.square(dimension: 48, child: Center(child: icon)))),
+                                        SizedBox(height: 8 * s),
+                                        // A short tile, or large system text, cuts the name rather than overflowing.
+                                        Flexible(
+                                          child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style.copyWith(fontSize: (style.fontSize ?? 14) * s)),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  );
+                                },
                               )
                             : Semantics(
                                 label: label,
