@@ -2,7 +2,7 @@
 ;   dotnet publish desk\src\Desk -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true -o desk\installer\publish
 ;   dotnet publish desk\src\SecureKeys -c Release -r win-x64 --self-contained -o desk\installer\keys
 ;   ISCC desk\installer\PocketDesk.iss
-#define Version "1.12.0"
+#define Version "1.13.0"
 
 [Setup]
 AppId={{6E0F5C7A-2B64-4C0B-9B5D-5A1D0E7C9F31}
@@ -18,7 +18,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\..\LICENSE
 OutputDir=Output
-OutputBaseFilename=PocketDesk-Desk-Setup-1.12.0
+OutputBaseFilename=PocketDesk-Desk-Setup-1.13.0
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\Desk.exe
