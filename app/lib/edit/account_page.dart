@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../look/look.dart';
+import '../look/orient.dart';
 import '../sync.dart';
 
 /// Sign in to (or make) an account on the PocketDesk server. It's optional: it only
@@ -26,12 +27,12 @@ class _AccountPageState extends State<AccountPage> {
     super.initState();
     email.text = sync.store.syncEmail ?? '';
     // typing a long address and password is easier with the phone upright
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    wantOrientation(this, DeviceOrientation.values);
   }
 
   @override
   void dispose() {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    wantOrientation(this, null);
     for (final c in [email, name, password]) {
       c.dispose();
     }
