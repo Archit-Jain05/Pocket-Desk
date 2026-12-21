@@ -216,6 +216,7 @@ class _ClockPageState extends State<ClockPage> {
       'weather' => WeatherFace(d),
       'tiles' => TilesFace(d),
       'dash' => DashFace(d),
+      'race' => RaceFace(d),
       _ => Builder(builder: (context) => _flip(context, d.look)),
     };
   }

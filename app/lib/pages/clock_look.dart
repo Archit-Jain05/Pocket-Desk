@@ -23,6 +23,7 @@ const faces = {
   'weather': FaceInfo('Weather', Color(0xFFFFFFFF), time: false),
   'tiles': FaceInfo('Weather and controls', Color(0xFFFFFFFF), time: false, tiles: true),
   'dash': FaceInfo('Dashboard', Color(0xFF4F8CFF)),
+  'race': FaceInfo('Race', Color(0xFFFF1F3D)),
 };
 
 /// The colours to choose from; the face's own comes first.

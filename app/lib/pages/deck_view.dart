@@ -259,7 +259,7 @@ class DeckViewState extends State<DeckView> {
     final dash =
         at < shown.length &&
         shown[at].kind == PageKind.clock &&
-        session.store.clockFace.value == 'dash';
+        const ['dash', 'race'].contains(session.store.clockFace.value);
     final want =
         (at < shown.length && shown[at].kind == PageKind.stats) ||
         _gameOn ||

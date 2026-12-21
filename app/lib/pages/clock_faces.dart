@@ -756,3 +756,123 @@ class _Gauge extends CustomPainter {
   @override
   bool shouldRepaint(_Gauge old) => old.value != value || old.accent != accent;
 }
+
+// ---------------------------------------------------------------- race
+
+/// A motorcycle's racing dash, white and one accent on black: the hour huge
+/// inside an open arc that fills with the minutes, the laptop's readings down
+/// the left, the time and the weather down the right.
+class RaceFace extends StatelessWidget {
+  const RaceFace(this.d, {super.key});
+  final ClockData d;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: d.session.stats,
+    builder: (context, _) {
+      final s = d.session.stats.value, w = d.weather, accent = d.look.colour;
+      final ram = s == null || s.ramTotal == 0 ? null : s.ramUsed / s.ramTotal * 100;
+      final hour = clockText(context, d.time, d.look).split(':').first;
+      String n(double? v, [String unit = '']) => v == null ? '—' : '${v.round()}$unit';
+      TextStyle label([Color c = _dim]) => bold(context, 16, c, FontWeight.w500);
+      Widget big(String name, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: label()),
+          Text(value, style: bold(context, 52)),
+          Container(width: 24, height: 4, color: C.text),
+        ],
+      );
+      Widget line(String name, String value, double? percent, Color colour, {double width = 208}) => SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [Expanded(child: Text(name, style: label(C.text), maxLines: 1)), Text(value, style: label(colour))]),
+            const SizedBox(height: 8),
+            FractionallySizedBox(widthFactor: ((percent ?? 0) / 100).clamp(0.0, 1.0), child: Container(height: 4, color: colour)),
+          ],
+        ),
+      );
+      // one fixed drawing, scaled to whatever room there is
+      return Center(
+        child: FittedBox(
+          child: SizedBox(
+            width: 960,
+            height: 440,
+            child: Stack(
+              children: [
+                Positioned.fill(child: CustomPaint(painter: _Race(d.time.minute, accent, label(C.text)))),
+                Positioned(
+                  left: 48,
+                  top: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 32,
+                    children: [
+                      Row(spacing: 40, children: [big('CPU temp', n(s?.cpuTemp, '°')), big('GPU temp', n(s?.gpuTemp, '°'))]),
+                      line('CPU', n(s?.cpu, '%'), s?.cpu, accent),
+                      line('GPU', n(s?.gpu, '%'), s?.gpu, C.text),
+                      line('Memory', n(ram, '%'), ram, accent),
+                    ],
+                  ),
+                ),
+                Center(child: Text(hour, style: bold(context, 216, C.text, FontWeight.w700))),
+                Positioned(
+                  right: 8,
+                  top: 24,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 8,
+                    children: [
+                      Text(clockText(context, d.time, d.look, pad: true), style: bold(context, 72)),
+                      Text('${weekday(d.time)} ${d.time.day}/${d.time.month}', style: bold(context, 32, accent)),
+                      const SizedBox(height: 56),
+                      if (w == null)
+                        TextButton(onPressed: d.onPickCity, child: Text('Set city', style: label(accent)))
+                      else ...[
+                        Text('${w.temp.round()}°', style: bold(context, 56)),
+                        Text(w.sky ?? '', style: label()),
+                        line('High', '${w.today.round()}°', w.today * 2, C.text, width: 160),
+                        if (w.low != null) line('Low', '${w.low!.round()}°', w.low! * 2, accent, width: 160),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The arc round the hour (open at the bottom), filled to [minute] of 60 and
+/// ringed where it stands, and the chevron at the left edge.
+class _Race extends CustomPainter {
+  _Race(this.minute, this.accent, this.style);
+  final int minute;
+  final Color accent;
+  final TextStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    const r = 200.0, start = 0.75 * math.pi, sweep = 1.5 * math.pi;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    canvas.drawArc(rect, start, sweep, false, _stroke(_grey, 3));
+    final to = sweep * minute / 60;
+    canvas.drawArc(rect, start, to, false, _stroke(C.text, 3));
+    canvas.drawArc(rect, start, math.min(to, sweep / 8), false, _stroke(C.text, 14)..strokeCap = StrokeCap.butt);
+    canvas.drawArc(rect, start + sweep * 5 / 6, sweep / 6, false, _stroke(accent, 5)); // the red end
+    final a = start + to, dir = Offset(math.cos(a), math.sin(a));
+    canvas.drawCircle(c + dir * r, 10, _stroke(accent, 3));
+    _text(canvas, '$minute'.padLeft(2, '0'), c + dir * (r - 32), style);
+    final chevron = Path()..addPolygon(const [Offset(24, 190), Offset(4, 220), Offset(24, 250), Offset(36, 250), Offset(16, 220), Offset(36, 190)], true);
+    canvas.drawPath(chevron, Paint()..color = accent);
+  }
+
+  @override
+  bool shouldRepaint(_Race old) => old.minute != minute || old.accent != accent;
+}
