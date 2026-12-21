@@ -1,11 +1,16 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../layout.dart';
 import '../look/look.dart';
+import '../look/orient.dart';
 import '../sync.dart';
 import 'about_page.dart';
 import 'account_page.dart';
+import 'volume_keys_page.dart';
 
 IconData kindIcon(PageKind k) => switch (k) {
       PageKind.pinned => LucideIcons.pin,
@@ -68,6 +73,20 @@ class _EditPages extends StatefulWidget {
 }
 
 class _EditPagesState extends State<_EditPages> {
+  @override
+  void initState() {
+    super.initState();
+    // Setting things up is easier upright, on a phone (a tablet is roomy enough as it is).
+    final view = ui.PlatformDispatcher.instance.views.first;
+    if (view.physicalSize.shortestSide / view.devicePixelRatio < 600) wantOrientation(this, const [DeviceOrientation.portraitUp]);
+  }
+
+  @override
+  void dispose() {
+    wantOrientation(this, null);
+    super.dispose();
+  }
+
   late final pages = [for (final p in widget.layout.pages) DeckPage(id: p.id, kind: p.kind, title: p.title, tiles: [...p.tiles], hidden: p.hidden)];
 
   bool _lastShowing(DeckPage p) => p.kind != PageKind.media && !p.hidden && pages.where((q) => q.kind != PageKind.media && !q.hidden).length == 1;
@@ -144,6 +163,13 @@ class _EditPagesState extends State<_EditPages> {
               padding: const EdgeInsets.all(16),
               child: TextButton.icon(onPressed: add, icon: const Icon(LucideIcons.plus), label: const Text('Add page')),
             ),
+            if (widget.sync?.store case final store?)
+              ListTile(
+                leading: const Icon(LucideIcons.volume2),
+                title: const Text('Volume buttons'),
+                subtitle: const Text('Click, double click, triple click and long press'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VolumeKeysPage(store: store, pages: pages))),
+              ),
             if (widget.sync case final sync?)
               ListTile(
                 leading: const Icon(LucideIcons.cloud),

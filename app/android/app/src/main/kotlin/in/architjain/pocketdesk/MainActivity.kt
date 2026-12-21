@@ -60,19 +60,28 @@ class MainActivity : FlutterActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyDown(keyCode, event)
         val channel = keys ?: return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) {
-            @Suppress("DEPRECATION")
-            val rotation = if (Build.VERSION.SDK_INT >= 30) display?.rotation ?: Surface.ROTATION_0 else windowManager.defaultDisplay.rotation
-            // Upright or turned left (keys along the top): volume up is on the left.
-            val upGoesBack = rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_90
-            val up = keyCode == KeyEvent.KEYCODE_VOLUME_UP
-            channel.invokeMethod("page", if (up == upGoesBack) -1 else 1)
-        }
+        if (event.repeatCount == 0) press(channel, keyCode, true)
         return true // the volume stays as it is
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && keys != null) true else super.onKeyUp(keyCode, event)
+    /// The app decides what a click, double click, triple click or long press means; it is told
+    /// each press and release, and whether this key is the one that turns the page back.
+    private fun press(channel: MethodChannel, keyCode: Int, down: Boolean) {
+        @Suppress("DEPRECATION")
+        val rotation = if (Build.VERSION.SDK_INT >= 30) display?.rotation ?: Surface.ROTATION_0 else windowManager.defaultDisplay.rotation
+        // Upright or turned left (keys along the top): volume up is on the left.
+        val upGoesBack = rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_90
+        val up = keyCode == KeyEvent.KEYCODE_VOLUME_UP
+        channel.invokeMethod("key", mapOf("key" to (if (up) "up" else "down"), "down" to down, "back" to (up == upGoesBack)))
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && keys != null) {
+            press(keys!!, keyCode, false)
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

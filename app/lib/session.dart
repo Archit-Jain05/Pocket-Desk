@@ -83,6 +83,14 @@ class Store {
   final clockFace = ValueNotifier('flip');
   Map<String, Map<String, Object?>> clockLooks = {};
 
+  /// What each volume button's gestures do, as "up.click" → "turn" | "left" | "right" | "page:<id>" | "none".
+  Map<String, String> volumeKeys = {};
+
+  /// What a gesture on a volume button does: a click turns the page unless set otherwise.
+  String keyAction(String key, String gesture) => volumeKeys['$key.$gesture'] ?? (gesture == 'click' ? 'turn' : 'none');
+
+  static Map<String, String> _actions(Object? j) => j is Map ? {for (final MapEntry(:key, :value) in j.entries) if (key is String && value is String) key: value} : {};
+
   /// The optional PocketDesk server account (settings sync and the Cat Hop leaderboard).
   String? syncUrl, syncEmail, syncName, syncToken;
 
@@ -112,6 +120,7 @@ class Store {
         'gameBest': gameBest,
         'clockFace': clockFace.value,
         'clockLooks': clockLooks,
+        'volumeKeys': volumeKeys,
         'layout': layout?.toJson(),
         'place': place?.toJson(),
         // left out when unknown, so a device without them doesn't clear another's
@@ -140,6 +149,7 @@ class Store {
     if (j['clockLooks'] case final Map<String, Object?> looks) {
       clockLooks = {for (final MapEntry(:key, :value) in looks.entries) if (value is Map<String, Object?>) key: value};
     }
+    volumeKeys = _actions(j['volumeKeys']);
     place = Place.fromJson(j['place']);
     serverAddress = j['serverAddress'] as String? ?? serverAddress;
     if (j['serverKey'] case final String key when key != serverKey) {
@@ -189,6 +199,7 @@ class Store {
         s.clockLooks = {for (final MapEntry(:key, :value) in looks.entries) if (value is Map<String, Object?>) key: value};
       }
       s.trackpadSpeed.value = ((j['trackpadSpeed'] as num?)?.toDouble() ?? 1).clamp(0.5, 2.5);
+      s.volumeKeys = _actions(j['volumeKeys']);
       s.place = Place.fromJson(j['place']);
       s.serverAddress = j['serverAddress'] as String?;
       try {
@@ -223,7 +234,7 @@ class Store {
       settingsUpdated = DateTime.now().millisecondsSinceEpoch;
       onSettingsChanged?.call();
     }
-    final json = jsonEncode({'settingsUpdated': settingsUpdated, 'scoreSent': scoreSent, 'rejectedUpdate': rejectedUpdate, 'sync': {'url': syncUrl, 'email': syncEmail, 'name': syncName, 'token': syncToken}, 'token': token, 'device': device, 'btAddress': btAddress, 'btName': btName, 'showAppLabels': showAppLabels.value, 'stayBright': stayBright.value, 'trackpadSpeed': trackpadSpeed.value, 'pagesOpen': pagesOpen.value, 'showLyrics': showLyrics.value, 'cassette': cassette.value, 'gameBest': gameBest, 'clockFace': clockFace.value, 'clockLooks': clockLooks, 'layout': layout?.toJson(), 'place': place?.toJson(), 'serverAddress': serverAddress, 'wifi': wifi?.toJson(), 'bluetooth': bluetooth});
+    final json = jsonEncode({'settingsUpdated': settingsUpdated, 'scoreSent': scoreSent, 'rejectedUpdate': rejectedUpdate, 'sync': {'url': syncUrl, 'email': syncEmail, 'name': syncName, 'token': syncToken}, 'token': token, 'device': device, 'btAddress': btAddress, 'btName': btName, 'showAppLabels': showAppLabels.value, 'stayBright': stayBright.value, 'trackpadSpeed': trackpadSpeed.value, 'pagesOpen': pagesOpen.value, 'showLyrics': showLyrics.value, 'cassette': cassette.value, 'gameBest': gameBest, 'clockFace': clockFace.value, 'clockLooks': clockLooks, 'volumeKeys': volumeKeys, 'layout': layout?.toJson(), 'place': place?.toJson(), 'serverAddress': serverAddress, 'wifi': wifi?.toJson(), 'bluetooth': bluetooth});
     return _saving = _saving.catchError((Object _) {}).then((_) => _write(json));
   }
 

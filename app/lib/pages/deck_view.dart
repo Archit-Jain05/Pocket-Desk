@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../edit/edit_pages.dart';
 import '../game_switch.dart';
+import '../key_gestures.dart';
 import '../layout.dart';
 import '../look/look.dart';
 import '../playback.dart';
@@ -120,17 +121,86 @@ class DeckViewState extends State<DeckView> {
   static const _keys = MethodChannel('deck/keys');
 
   Future<void> _onKey(MethodCall call) async {
-    if (call.method != 'page' || !mounted || !_controller.hasClients) return;
+    if (!mounted || !_controller.hasClients) return;
+    if (call.method == 'page') return _turn(call.arguments as int);
+    if (call.method != 'key') return;
+    final a = Map<String, Object?>.from(call.arguments as Map);
+    final button = a['key'] as String, down = a['down'] as bool;
     // the page dial, if it is open, takes the keys
-    if (dialKeys.value case final turn?) return turn(call.arguments as int);
-    final to = _rawNow + (call.arguments as int);
+    if (dialKeys.value case final turn?) {
+      if (down) turn((a['back'] as bool) ? -1 : 1);
+      return;
+    }
+    final g = _gestures[button]!;
+    if (down) {
+      _back[button] = a['back'] as bool;
+      g.down();
+    } else {
+      g.up();
+    }
+  }
+
+  /// One volume button's gestures: what each does is in the settings (Pages > Volume buttons).
+  late final _gestures = {
+    for (final button in const ['up', 'down'])
+      button: KeyGestures(
+        assigned: (g) => session.store.keyAction(button, g.name) != 'none',
+        fire: (g) => _doKey(session.store.keyAction(button, g.name), _back[button] ?? false),
+      ),
+  };
+  final _back = <String, bool>{};
+
+  /// Where a quick page took you from and to, so the same gesture can take you back. Forgotten
+  /// as soon as you move some other way.
+  ({String from, String to})? _quick;
+  var _quickMoving = false;
+
+  void _doKey(String action, bool back) {
+    if (!mounted || !_controller.hasClients) return;
+    switch (action) {
+      case 'turn':
+        _turn(back ? -1 : 1);
+      case 'left':
+        _turn(-1);
+      case 'right':
+        _turn(1);
+      case final a when a.startsWith('page:'):
+        _quickTo(a.substring(5));
+    }
+  }
+
+  Future<void> _turn(int step) async {
+    if (!mounted || !_controller.hasClients) return;
+    if (dialKeys.value case final turn?) return turn(step);
     buzz();
     // yours, as a swipe would be: the switches leave you there
     await _controller.animateToPage(
-      to,
+      _rawNow + step,
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  /// Opens the page with this id, or, if a gesture opened it and you are still on it, goes back.
+  void _quickTo(String id) {
+    final shown = _shown, at = page.value;
+    final target = shown.indexWhere((p) => p.id == id);
+    if (target < 0 || at >= shown.length) return;
+    final here = shown[at].id;
+    int? to;
+    if (here == id) {
+      final back = _quick?.to == id ? shown.indexWhere((p) => p.id == _quick!.from) : -1;
+      if (back < 0) return;
+      to = back;
+      _quick = null;
+    } else {
+      _quick = (from: here, to: id);
+      to = target;
+    }
+    buzz();
+    _quickMoving = true;
+    _controller.jumpToPage(_rawNow - _rawNow % _n + to);
+    _quickMoving = false;
   }
 
   /// Moves to a page without the user swiping (the game and media switches use this).
@@ -277,6 +347,7 @@ class DeckViewState extends State<DeckView> {
       _switch.userMoved(i);
       _mediaSwitch.userMoved(i);
       _movedInGame = true;
+      if (!_quickMoving) _quick = null;
     }
     _syncStats();
   }
@@ -386,6 +457,9 @@ class DeckViewState extends State<DeckView> {
     session.media.removeListener(_onMedia);
     session.store.clockFace.removeListener(_syncStats);
     _keys.setMethodCallHandler(null);
+    for (final g in _gestures.values) {
+      g.dispose();
+    }
     _playback.dispose();
     _controller.dispose();
     page.dispose();
