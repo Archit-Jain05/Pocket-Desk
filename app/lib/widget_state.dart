@@ -17,6 +17,10 @@ class WidgetState {
   /// The To Do list picked on the phone (null: the default list).
   final todoList = ValueNotifier<String?>(null);
 
+  /// The widgets the deck asks for all the while (every widget page in it), so a page opens with
+  /// its data already here; the page leaving the screen doesn't stop them.
+  final keep = <String>{};
+
   /// How many pages of each widget are on screen.
   final showing = <String, int>{};
 

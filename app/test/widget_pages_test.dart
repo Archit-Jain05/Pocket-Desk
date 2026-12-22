@@ -74,22 +74,34 @@ void main() {
   });
 
   group('asking the laptop', () {
-    testWidgets('only while the page is showing', (tester) async {
+    testWidgets('as soon as the deck opens, not when the page does, and kept while it is away', (tester) async {
       await tester.pumpWidget(host(DeckView(session: session, layout: deck([PageKind.windows, PageKind.batteries, PageKind.windows]))));
-      expect(subs(), isEmpty);
+      await tester.pump();
+      expect(subs(), [('batteries', true)]); // before anyone opened that page
       await swipeDeck(tester, -600);
       await tester.pumpAndSettle();
-      expect(subs(), [('batteries', true)]);
       await swipeDeck(tester, -600);
       await tester.pumpAndSettle();
-      expect(subs(), [('batteries', true), ('batteries', false)]);
+      expect(subs().where((s) => !s.$2), isEmpty); // swiping away doesn't stop it
+    });
+
+    testWidgets('not while the app is in the background, again when it is back', (tester) async {
+      await tester.pumpWidget(host(DeckView(session: session, layout: deck([PageKind.windows, PageKind.batteries]))));
+      await tester.pump();
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      expect(subs(), [('batteries', true), ('batteries', false), ('batteries', true)]);
     });
 
     testWidgets('two pages of a kind side by side stay subscribed', (tester) async {
       await tester.pumpWidget(host(DeckView(session: session, layout: deck([PageKind.todo, PageKind.todo]))));
       await swipeDeck(tester, -600);
       await tester.pumpAndSettle();
-      expect(subs(), [('todo', true)]);
+      expect(subs().where((s) => !s.$2), isEmpty);
     });
 
     testWidgets('again after a reconnect', (tester) async {

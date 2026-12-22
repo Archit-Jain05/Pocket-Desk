@@ -29,7 +29,7 @@ class _WidgetWatchState extends State<WidgetWatch> {
     final before = count[widget.kind] ?? 0;
     final after = count[widget.kind] = before + (on ? 1 : -1);
     // Two pages of a kind are both on screen mid-swipe: only the first and last say anything.
-    if ((before == 0) != (after == 0)) session.send(WidgetSub(widget.kind, on));
+    if ((before == 0) != (after == 0) && (on || !session.widgets.keep.contains(widget.kind))) session.send(WidgetSub(widget.kind, on));
   }
 
   void _onState() {

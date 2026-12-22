@@ -106,7 +106,9 @@ class DeckViewState extends State<DeckView> {
     session.media.addListener(_onMedia);
     session.store.clockFace.addListener(_syncStats);
     _keys.setMethodCallHandler(_onKey);
+    _life = AppLifecycleListener(onHide: () => _prefetch(false), onShow: _prefetch);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _prefetch();
       _onGame();
       _onMedia();
     });
@@ -319,7 +321,36 @@ class DeckViewState extends State<DeckView> {
   void _onState() {
     if (session.state.value != LinkState.connected) return;
     _subscribed = false;
+    _prefetch();
     _syncStats();
+  }
+
+  late final AppLifecycleListener _life;
+
+  /// Asks the laptop for the data of every widget page (AI limits, Claude Code, To Do and so on) as
+  /// soon as it is connected, not when the page is opened, so the page has it to show at once.
+  /// Stopped while the app is in the background. ponytail: a page removed from the deck is only
+  /// dropped on the next reconnect.
+  void _prefetch([bool on = true]) {
+    if (!mounted || session.state.value != LinkState.connected) return;
+    final kinds = {
+      for (final p in layout.pages)
+        if (!p.hidden)
+          switch (p.kind) {
+            PageKind.aiLimits => 'ai',
+            PageKind.batteries => 'batteries',
+            PageKind.todo => 'todo',
+            PageKind.claude => 'claude',
+            PageKind.github => 'github',
+            _ => null,
+          },
+    }..remove(null);
+    session.widgets.keep
+      ..clear()
+      ..addAll(kinds.cast<String>());
+    for (final k in session.widgets.keep) {
+      session.send(WidgetSub(k, on));
+    }
   }
 
   /// Stats only while the stats page is showing, a game is on, or the clock
@@ -367,6 +398,7 @@ class DeckViewState extends State<DeckView> {
     );
     if (edited == null || !mounted) return;
     setState(() => layout = edited..addMediaPage());
+    _prefetch();
     _newPager(math.min(page.value, math.max(0, _shown.length - 1)));
     _save();
   }
@@ -457,6 +489,8 @@ class DeckViewState extends State<DeckView> {
     session.media.removeListener(_onMedia);
     session.store.clockFace.removeListener(_syncStats);
     _keys.setMethodCallHandler(null);
+    _life.dispose();
+    session.widgets.keep.clear();
     for (final g in _gestures.values) {
       g.dispose();
     }
